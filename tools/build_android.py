@@ -333,7 +333,9 @@ def verify_elf(path: Path, abi: str, legacy: bool = False) -> None:
         allowed = {"__cxa_atexit", "__cxa_finalize", "__register_atfork", "__android_log_print", "dlopen", "dlsym", "dlclose", "dlerror", "atof", "atoi", "calloc", "cosf", "fclose", "floorf", "fopen", "fprintf", "fread", "free", "fwrite", "getcwd", "getenv", "gettimeofday", "ldexpf", "malloc", "memcmp", "memcpy", "memmove", "memset", "powf", "printf", "puts", "realloc", "roundf", "setlocale", "sincosf", "sinf", "snprintf", "sprintf", "sqrtf", "stderr", "stdout", "strcat", "strchr", "strcmp", "strcpy", "strdup", "strlen", "strncat", "strncmp", "strncpy", "strrchr", "strstr", "strtod", "strtol", "vfprintf", "vprintf", "vsscanf"}
         unresolved = elf_undefined(path) - allowed
     else:
-        allowed = {"__cxa_atexit", "__cxa_finalize", "__register_atfork", "dlopen", "dlsym", "dlclose", "dlerror", "dladdr", "open", "read", "close", "getenv", "malloc", "calloc", "realloc", "free", "memcpy", "memmove", "memset", "memcmp", "strlen", "strcmp", "strncmp", "strchr", "strrchr", "strstr", "strtol", "snprintf", "vsnprintf", "pthread_key_create", "pthread_getspecific", "pthread_setspecific"}
+        allowed = {"__cxa_atexit", "__cxa_finalize", "__register_atfork", "dlopen", "dlsym", "dlclose", "dlerror", "dladdr", "open", "read", "close", "getenv", "malloc", "calloc", "realloc", "free", "memcpy", "memmove", "memset", "memcmp", "strlen", "strcmp", "strncmp", "strchr", "strrchr", "strstr", "strtol", "snprintf", "vsnprintf", "pthread_key_create", "pthread_getspecific", "pthread_setspecific",
+                   # Pulled in by the NDK's arm64 atomics runtime; present on all supported API levels.
+                   "getauxval", "__system_property_get"}
         unresolved = elf_undefined(path) - allowed
     if unresolved:
         raise ValueError(f"{abi}: unexpected unresolved symbols: {sorted(unresolved)}")
