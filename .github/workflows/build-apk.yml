@@ -39,6 +39,12 @@ jobs:
             echo "::warning::No SENTRIX_KEYSTORE_BASE64 secret, using a generated debug key."
           fi
 
+      # Pin the NDK: newer releases pull extra libc imports into the libraries.
+      - name: Install NDK r26b
+        run: |
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "ndk;26.1.10909125" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/26.1.10909125" >> "$GITHUB_ENV"
+
       - name: Tests
         run: make test
 
