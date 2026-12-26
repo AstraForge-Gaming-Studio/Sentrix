@@ -431,7 +431,9 @@ def signing() -> tuple[Path, str, str, str]:
         if not password or not key_password:
             raise RuntimeError("Set SENTRIX_KEYSTORE_PASSWORD and SENTRIX_KEY_PASSWORD for your keystore.")
         return path, alias, password, key_password
-    path = BUILD / "signing/sentrix-debug.jks"
+    # Kept outside build/ so "make clean" does not change the key: Android only
+    # installs an update when it is signed with the same key as before.
+    path = Path.home() / ".sentrix/signing/sentrix-debug.jks"
     path.parent.mkdir(parents=True, exist_ok=True)
     if not path.is_file():
         run([keytool(), "-genkeypair", "-keystore", path, "-storetype", "JKS", "-storepass", "android", "-keypass", "android", "-alias", "sentrix", "-keyalg", "RSA", "-keysize", "2048", "-validity", "10000", "-dname", "CN=Sentrix Development,O=AstraForge,C=IN"])
@@ -448,7 +450,7 @@ def package(abis: list[str]) -> Path:
     DIST.mkdir(parents=True, exist_ok=True)
     if APK.exists():
         APK.unlink()
-    run([java(), "-jar", android_tool_jar("apksigner.jar"), "sign", "--ks", keystore, "--ks-key-alias", alias, "--ks-pass", "env:SENTRIX_KEYSTORE_PASSWORD", "--key-pass", "env:SENTRIX_KEY_PASSWORD", "--min-sdk-version", "26", "--v1-signing-enabled", "true", "--out", APK, unsigned], env=env)
+    run([java(), "-jar", android_tool_jar("apksigner.jar"), "sign", "--ks", keystore, "--ks-key-alias", alias, "--ks-pass", "env:SENTRIX_KEYSTORE_PASSWORD", "--key-pass", "env:SENTRIX_KEY_PASSWORD", "--min-sdk-version", "26", "--v1-signing-enabled", "true", "--v2-signing-enabled", "true", "--v3-signing-enabled", "true", "--out", APK, unsigned], env=env)
     verify(APK, abis)
     ARTIFACT.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(APK, ARTIFACT)
