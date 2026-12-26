@@ -30,6 +30,8 @@ int main(void) {
     CHECK(s && strstr(s,"#version 320 es")); CHECK(s && strstr(s,"#extension GL_EXT_texture_buffer : enable")); CHECK(s && strstr(s,"usamplerBuffer TerrainVertexBuffer")); free(s);
     s=translate("#version 330\nlayout (input_attachment_index = 2) uniform subpassInput Bins0;\nvoid main(){ vec4 color=subpassLoad(Bins0); }",GL_FRAGMENT_SHADER);
     CHECK(s && strstr(s,"uniform sampler2D Bins0")); CHECK(s && strstr(s,"texelFetch(Bins0, ivec2(gl_FragCoord.xy), 0)")); CHECK(s && !strstr(s,"input_attachment_index")); CHECK(s && !strstr(s,"subpassLoad")); free(s);
+    s=translate("#version 330\nuniform usamplerBuffer V;\nuniform sampler2D T;\nvoid main(){}",GL_VERTEX_SHADER);
+    CHECK(s && strstr(s,"precision highp usamplerBuffer;")); CHECK(s && strstr(s,"precision highp sampler2D;")); CHECK(s && !strstr(s,"precision highp samplerBuffer;")); free(s);
     CHECK(sentrix_translate_shader(NULL,0,NULL)==NULL);
     CHECK(sentrix_translate_shader("x",262145,NULL)==NULL);
     return failures?1:0;
