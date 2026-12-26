@@ -21,7 +21,6 @@ EGL_FORWARD(EGLBoolean,eglTerminate,(EGLDisplay display),(EGLDisplay),(display),
 EGL_FORWARD(const char *,eglQueryString,(EGLDisplay display,EGLint name),(EGLDisplay,EGLint),(display,name),NULL)
 EGL_FORWARD(EGLBoolean,eglGetConfigs,(EGLDisplay display,EGLConfig *configs,EGLint size,EGLint *count),(EGLDisplay,EGLConfig *,EGLint,EGLint *),(display,configs,size,count),EGL_FALSE)
 EGL_FORWARD(EGLBoolean,eglGetConfigAttrib,(EGLDisplay display,EGLConfig config,EGLint attribute,EGLint *value),(EGLDisplay,EGLConfig,EGLint,EGLint *),(display,config,attribute,value),EGL_FALSE)
-EGL_FORWARD(EGLSurface,eglCreateWindowSurface,(EGLDisplay display,EGLConfig config,EGLNativeWindowType window,const EGLint *attribs),(EGLDisplay,EGLConfig,EGLNativeWindowType,const EGLint *),(display,config,window,attribs),EGL_NO_SURFACE)
 EGL_FORWARD(EGLSurface,eglCreatePbufferSurface,(EGLDisplay display,EGLConfig config,const EGLint *attribs),(EGLDisplay,EGLConfig,const EGLint *),(display,config,attribs),EGL_NO_SURFACE)
 EGL_FORWARD(EGLSurface,eglCreatePixmapSurface,(EGLDisplay display,EGLConfig config,EGLNativePixmapType pixmap,const EGLint *attribs),(EGLDisplay,EGLConfig,EGLNativePixmapType,const EGLint *),(display,config,pixmap,attribs),EGL_NO_SURFACE)
 EGL_FORWARD(EGLBoolean,eglDestroySurface,(EGLDisplay display,EGLSurface surface),(EGLDisplay,EGLSurface),(display,surface),EGL_FALSE)
@@ -53,6 +52,18 @@ SENTRIX_API EGLBoolean eglChooseConfig(EGLDisplay display, const EGLint *attribs
     return fn(display,attribs,configs,size,count);
 }
 
+/* Desktop GL does not sRGB-encode the window unless GL_FRAMEBUFFER_SRGB is on.
+ * GLES always encodes into an sRGB surface, which washes out Minecraft's
+ * colours, so the window surface is forced to linear on the modern path. */
+SENTRIX_API EGLSurface eglCreateWindowSurface(EGLDisplay display,EGLConfig config,EGLNativeWindowType window,const EGLint *attribs) {
+    typedef EGLSurface (*fn_t)(EGLDisplay,EGLConfig,EGLNativeWindowType,const EGLint *); static void *slot; fn_t fn=(fn_t)sentrix_egl_resolve("eglCreateWindowSurface",&slot); EGLint copy[64]; size_t i=0; int changed=0;
+    if(!fn) return EGL_NO_SURFACE;
+    if(!attribs || sentrix_legacy_mode()) return fn(display,config,window,attribs);
+    while(i<62 && attribs[i]!=EGL_NONE) { copy[i]=attribs[i]; copy[i+1]=attribs[i+1]; if(attribs[i]==0x309D /* EGL_GL_COLORSPACE */ && attribs[i+1]==0x3089 /* sRGB */) { copy[i+1]=0x308A /* linear */; changed=1; } i+=2; }
+    if(!changed || attribs[i]!=EGL_NONE) return fn(display,config,window,attribs);
+    copy[i]=EGL_NONE; return fn(display,config,window,copy);
+}
+
 SENTRIX_API EGLContext eglCreateContext(EGLDisplay display, EGLConfig config, EGLContext share, const EGLint *attribs) {
     typedef EGLContext (*fn_t)(EGLDisplay,EGLConfig,EGLContext,const EGLint *); static void *slot; fn_t fn=(fn_t)sentrix_egl_resolve("eglCreateContext",&slot); EGLContext result; EGLint copy[64]; size_t i=0,j=0; int requested=0,explicit_minor=0,version; const char *setting;
     if(!fn) return EGL_NO_CONTEXT;
@@ -79,7 +90,7 @@ SENTRIX_API EGLContext eglCreateContext(EGLDisplay display, EGLConfig config, EG
 }
 
 SENTRIX_API EGLBoolean eglMakeCurrent(EGLDisplay display,EGLSurface draw,EGLSurface read,EGLContext context) {
-    typedef EGLBoolean (*fn_t)(EGLDisplay,EGLSurface,EGLSurface,EGLContext); static void *slot; fn_t fn=(fn_t)sentrix_egl_resolve("eglMakeCurrent",&slot); EGLBoolean result=fn?fn(display,draw,read,context):EGL_FALSE; if(result) { sentrix_set_current_context(context); if(context) sentrix_legacy_context_ready(); } return result;
+    typedef EGLBoolean (*fn_t)(EGLDisplay,EGLSurface,EGLSurface,EGLContext); static void *slot; fn_t fn=(fn_t)sentrix_egl_resolve("eglMakeCurrent",&slot); EGLBoolean result=fn?fn(display,draw,read,context):EGL_FALSE; if(result) { sentrix_set_current_context(context); if(context) { sentrix_legacy_context_ready(); sentrix_disable_srgb_encode(); } } return result;
 }
 
 SENTRIX_API EGLBoolean eglSwapInterval(EGLDisplay display,EGLint interval) {

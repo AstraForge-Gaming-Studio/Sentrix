@@ -111,6 +111,23 @@ static int precision_declared(const char *source, size_t length, const char *typ
     return 0;
 }
 
+static int contains_output(const char *source, size_t length, const char *name);
+
+/* GLSL ES has no default precision for most sampler types (and only lowp for
+ * sampler2D/samplerCube), so declare highp for every one the shader uses. */
+static void append_sampler_precision(struct Buffer *out, const char *source, size_t length) {
+    static const char *const types[] = {
+        "sampler2D","sampler3D","samplerCube","sampler2DArray","sampler2DShadow","samplerCubeShadow","sampler2DArrayShadow","sampler2DMS","sampler2DMSArray","samplerCubeArray","samplerCubeArrayShadow","samplerBuffer",
+        "isampler2D","isampler3D","isamplerCube","isampler2DArray","isampler2DMS","isampler2DMSArray","isamplerCubeArray","isamplerBuffer",
+        "usampler2D","usampler3D","usamplerCube","usampler2DArray","usampler2DMS","usampler2DMSArray","usamplerCubeArray","usamplerBuffer"
+    };
+    size_t i;
+    for (i=0;i<sizeof(types)/sizeof(types[0]);i++) {
+        if (!contains_output(source,length,types[i]) || precision_declared(source,length,types[i])) continue;
+        append(out,"precision highp "); append(out,types[i]); append(out,";\n");
+    }
+}
+
 static int contains_output(const char *source, size_t length, const char *name) {
     size_t n = strlen(name), i = 0;
     while (i + n <= length) {
@@ -189,6 +206,7 @@ char *sentrix_translate_shader(const char *source, size_t length, const SentrixS
     if(texture_buffer) append(&out,"#extension GL_EXT_texture_buffer : enable\n");
     if(!precision_declared(source,length,"float")) append(&out,"precision highp float;\n");
     if(!precision_declared(source,length,"int")) append(&out,"precision highp int;\n");
+    append_sampler_precision(&out,source,length);
     if (stage==GL_FRAGMENT_SHADER && contains_output(source,length,"gl_FragColor")) {
         append(&out,"out vec4 sentrix_frag_color;\n"); generated_frag=1;
     }

@@ -24,6 +24,7 @@ void *sentrix_special_gl_lookup(const char *name);
 void *sentrix_special_egl_lookup(const char *name);
 void sentrix_set_gl_error(unsigned int error);
 unsigned int sentrix_take_gl_error(void);
+void sentrix_disable_srgb_encode(void);
 void *sentrix_current_context(void);
 void sentrix_set_current_context(void *context);
 

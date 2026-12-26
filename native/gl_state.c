@@ -19,8 +19,20 @@ static size_t extension_cached_count;
 static size_t extension_count(void) { size_t count=sizeof(extensions)/sizeof(extensions[0]); if(!sentrix_backend_host_gl("glTexBuffer") && !sentrix_backend_host_gl("glTexBufferEXT") && !sentrix_backend_host_gl("glTexBufferOES")) count--; return count; }
 static const char *extension_list(void) { size_t i,pos=0,count=extension_count(); if(!extension_built || extension_cached_count!=count) { for(i=0;i<count;i++) { size_t n=strlen(extensions[i]); if(pos+n+2>=sizeof(extension_string)) break; if(pos) extension_string[pos++]=' '; memcpy(extension_string+pos,extensions[i],n); pos+=n; } extension_string[pos]='\0'; extension_built=1; extension_cached_count=count; } return extension_string; }
 
+/* GL_FRAMEBUFFER_SRGB is off by default on desktop GL but on by default in
+ * GLES. Match desktop, else colours get gamma-encoded twice (faded screen).
+ * Uses GL_EXT_sRGB_write_control; does nothing on drivers without it. */
+void sentrix_disable_srgb_encode(void) {
+    typedef const GLubyte *(*string_t)(GLenum); typedef void (*disable_t)(GLenum); string_t get; disable_t disable; const char *list;
+    if(sentrix_legacy_mode()) return;
+    get=(string_t)sentrix_backend_host_gl("glGetString"); disable=(disable_t)sentrix_backend_host_gl("glDisable");
+    list=get?(const char *)get(GL_EXTENSIONS):NULL;
+    if(disable && list && strstr(list,"GL_EXT_sRGB_write_control")) disable(0x8DB9 /* GL_FRAMEBUFFER_SRGB */);
+}
+
 SENTRIX_API const GLubyte *glGetString(GLenum name) {
     typedef const GLubyte *(*fn_t)(GLenum); static void *slot; fn_t fn; int legacy=sentrix_legacy_mode();
+    if(name==GL_VERSION) sentrix_disable_srgb_encode(); /* also covers contexts not made current through Sentrix EGL */
     switch(name) {
         case GL_VENDOR: return (const GLubyte *)"Sentrix";
         case GL_RENDERER: return (const GLubyte *)(legacy?"Sentrix Renderer (GL4ES legacy compatibility)":"Sentrix Renderer (OpenGL ES 3.x)");
