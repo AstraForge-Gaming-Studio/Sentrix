@@ -1,14 +1,25 @@
 #include "index.h"
 #include "backend.h"
 
-#define CACHE_ENTRIES 8
-#define MAX_ENTRY_BYTES 65536
+#define CACHE_ENTRIES 16
+#define MAX_ENTRY_BYTES 131072
 
 struct IndexEntry { void *context; GLuint source, scratch; GLenum type; uintptr_t offset; GLsizei count; GLint base; size_t bytes; unsigned int generation; int valid; };
 static struct IndexEntry entries[CACHE_ENTRIES];
 static int cache_lock;
 static unsigned int generation;
 static size_t cache_bytes;
+
+/* Base-vertex entry points are queried on hot draw paths. Cache them once. */
+static void *base_slot;
+static void *range_base_slot;
+static void *inst_base_slot;
+static void *base_ext_slot;
+static void *range_base_ext_slot;
+static void *inst_base_ext_slot;
+static void *base_oes_slot;
+static void *range_base_oes_slot;
+static void *inst_base_oes_slot;
 
 static GLuint get_bound(GLenum pname) { GLint value=0; typedef void (*fn_t)(GLenum,GLint *); static void *slot; fn_t fn=(fn_t)sentrix_gl_resolve("glGetIntegerv",&slot); if(fn) fn(pname,&value); return value>0?(GLuint)value:0; }
 static void bind(GLenum target, GLuint buffer) { typedef void (*fn_t)(GLenum,GLuint); static void *slot; fn_t fn=(fn_t)sentrix_gl_resolve("glBindBuffer",&slot); if(fn) fn(target,buffer); }
@@ -33,12 +44,20 @@ void sentrix_index_invalidate(unsigned int buffer) {
     size_t i; if(!buffer) return; sentrix_lock(&cache_lock); for(i=0;i<CACHE_ENTRIES;i++) if(entries[i].source==buffer) entries[i].valid=0; sentrix_unlock(&cache_lock);
 }
 void sentrix_index_invalidate_all(void) { size_t i; sentrix_lock(&cache_lock); for(i=0;i<CACHE_ENTRIES;i++) entries[i].valid=0; sentrix_unlock(&cache_lock); }
+void sentrix_index_invalidate_current(void) {
+    GLint value=0;
+    typedef void (*get_t)(GLenum,GLint *);
+    static void *slot;
+    get_t get=(get_t)sentrix_gl_resolve("glGetIntegerv",&slot);
+    if(get) get(GL_ELEMENT_ARRAY_BUFFER_BINDING,&value);
+    if(value>0) sentrix_index_invalidate((GLuint)value);
+}
 
 static struct IndexEntry *find_entry(void *context, GLuint source, GLenum type, uintptr_t offset, GLsizei count, GLint base) {
     size_t i; for(i=0;i<CACHE_ENTRIES;i++) if(entries[i].valid && entries[i].context==context && entries[i].source==source && entries[i].type==type && entries[i].offset==offset && entries[i].count==count && entries[i].base==base) { entries[i].generation=++generation; return &entries[i]; } return NULL;
 }
 static struct IndexEntry *allocate_entry(size_t bytes) {
-    size_t i,oldest=0; struct IndexEntry *entry=NULL; size_t budget=(size_t)sentrix_config_int("SENTRIX_INDEX_CACHE_KB",1024,0,8192)*1024;
+    size_t i,oldest=0; struct IndexEntry *entry=NULL; size_t budget=(size_t)sentrix_config_int("SENTRIX_INDEX_CACHE_KB",4096,0,16384)*1024;
     if(!budget || bytes>MAX_ENTRY_BYTES || bytes>budget) return NULL;
     for(i=0;i<CACHE_ENTRIES;i++) if(!entries[i].scratch) { entry=&entries[i]; break; }
     if(!entry) { for(i=1;i<CACHE_ENTRIES;i++) if(entries[i].generation<entries[oldest].generation) oldest=i; entry=&entries[oldest]; }
@@ -72,7 +91,7 @@ static void draw_emulated_locked(GLenum mode, GLsizei count, GLenum type, const 
         out=(GLuint *)malloc(bytes); if(!out) { if(mapped) unmap(GL_ELEMENT_ARRAY_BUFFER); if(!entry) del(1,&scratch); sentrix_set_gl_error(GL_OUT_OF_MEMORY); return; }
         for(i=0;i<(size_t)count;i++) { int64_t value=(int64_t)read_index(src+i*item,type)+(int64_t)base; if(value<0 || value>UINT32_MAX) { free(out); if(mapped) unmap(GL_ELEMENT_ARRAY_BUFFER); if(!entry) del(1,&scratch); sentrix_set_gl_error(GL_INVALID_VALUE); return; } out[i]=(GLuint)value; }
         if(mapped) unmap(GL_ELEMENT_ARRAY_BUFFER);
-        bind(GL_ELEMENT_ARRAY_BUFFER,scratch); data(GL_ELEMENT_ARRAY_BUFFER,(GLsizeiptr)bytes,out,GL_DYNAMIC_DRAW); bind(GL_ELEMENT_ARRAY_BUFFER,source); free(out);
+        bind(GL_ELEMENT_ARRAY_BUFFER,scratch); data(GL_ELEMENT_ARRAY_BUFFER,(GLsizeiptr)bytes,out,GL_STATIC_DRAW); bind(GL_ELEMENT_ARRAY_BUFFER,source); free(out);
         if(entry) { entry->context=context; entry->source=source; entry->type=type; entry->offset=offset; entry->count=count; entry->base=base; entry->valid=1; }
     }
     bind(GL_ELEMENT_ARRAY_BUFFER,scratch);
@@ -92,13 +111,24 @@ void sentrix_index_draw(GLenum mode, GLsizei count, GLenum type, const void *ind
     if(!index_size(type)) { sentrix_set_gl_error(GL_INVALID_ENUM); return; }
     if(!base) { if(instances>0) draw_instanced(mode,count,type,indices,instances); else if(range) draw_range(mode,start,end,count,type,indices); else draw(mode,count,type,indices); return; }
     if(instances>0) {
-        native_inst=(inst_fn)sentrix_backend_gl("glDrawElementsInstancedBaseVertex"); if(!native_inst) native_inst=(inst_fn)sentrix_backend_gl("glDrawElementsInstancedBaseVertexEXT"); if(!native_inst) native_inst=(inst_fn)sentrix_backend_gl("glDrawElementsInstancedBaseVertexOES"); if(native_inst) { native_inst(mode,count,type,indices,instances,base); return; }
+        native_inst=(inst_fn)sentrix_gl_resolve("glDrawElementsInstancedBaseVertex",&inst_base_slot);
+        if(!native_inst) native_inst=(inst_fn)sentrix_gl_resolve("glDrawElementsInstancedBaseVertexEXT",&inst_base_ext_slot);
+        if(!native_inst) native_inst=(inst_fn)sentrix_gl_resolve("glDrawElementsInstancedBaseVertexOES",&inst_base_oes_slot);
+        if(native_inst) { native_inst(mode,count,type,indices,instances,base); return; }
     } else if(range) {
-        native_range=(range_fn)sentrix_backend_gl("glDrawRangeElementsBaseVertex"); if(!native_range) native_range=(range_fn)sentrix_backend_gl("glDrawRangeElementsBaseVertexEXT"); if(!native_range) native_range=(range_fn)sentrix_backend_gl("glDrawRangeElementsBaseVertexOES"); if(native_range) { native_range(mode,start,end,count,type,indices,base); return; }
+        native_range=(range_fn)sentrix_gl_resolve("glDrawRangeElementsBaseVertex",&range_base_slot);
+        if(!native_range) native_range=(range_fn)sentrix_gl_resolve("glDrawRangeElementsBaseVertexEXT",&range_base_ext_slot);
+        if(!native_range) native_range=(range_fn)sentrix_gl_resolve("glDrawRangeElementsBaseVertexOES",&range_base_oes_slot);
+        if(native_range) { native_range(mode,start,end,count,type,indices,base); return; }
     } else {
-        native_base=(base_fn)sentrix_backend_gl("glDrawElementsBaseVertex"); if(!native_base) native_base=(base_fn)sentrix_backend_gl("glDrawElementsBaseVertexEXT"); if(!native_base) native_base=(base_fn)sentrix_backend_gl("glDrawElementsBaseVertexOES"); if(native_base) { native_base(mode,count,type,indices,base); return; }
+        native_base=(base_fn)sentrix_gl_resolve("glDrawElementsBaseVertex",&base_slot);
+        if(!native_base) native_base=(base_fn)sentrix_gl_resolve("glDrawElementsBaseVertexEXT",&base_ext_slot);
+        if(!native_base) native_base=(base_fn)sentrix_gl_resolve("glDrawElementsBaseVertexOES",&base_oes_slot);
+        if(native_base) { native_base(mode,count,type,indices,base); return; }
     }
-    sentrix_lock(&cache_lock); draw_emulated_locked(mode,count,type,indices,base,instances,range,start,end); sentrix_unlock(&cache_lock);
+    sentrix_lock(&cache_lock);
+    draw_emulated_locked(mode,count,type,indices,base,instances,range,start,end);
+    sentrix_unlock(&cache_lock);
 }
 
 void sentrix_index_multi(GLenum mode, const GLsizei *counts, GLenum type, const void *const *indices, GLsizei drawcount, const GLint *bases) {
