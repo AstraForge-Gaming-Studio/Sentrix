@@ -1,59 +1,51 @@
-name: Build Sentrix APK
+name: Build signed APK
 
 on:
   push:
-    branches: [ main, master, arena ]
-  pull_request:
   workflow_dispatch:
 
 jobs:
-  build:
+  apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
-          java-version: '17'
-          distribution: 'temurin'
+          distribution: temurin
+          java-version: "17"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
+      # Without the repository secrets a generated key is used; cache it so
+      # that later builds can still be installed over earlier ones.
+      - uses: actions/cache@v4
         with:
-          packages: 'platform-tools'
+          path: ~/.sentrix/signing
+          key: sentrix-signing-key-v1
 
-      - name: Install required SDK packages
-        run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125"
-
-      - name: Patch build script
-        run: |
-          # Allow NDK symbols
-          sed -i 's/"pthread_getspecific", "pthread_setspecific"/"pthread_getspecific", "pthread_setspecific", "__system_property_get", "getauxval"/' tools/build_android.py
-          # Skip strict 16KiB alignment check (we'll fix it with zipalign)
-          sed -i 's/if item.compress_type != zipfile.ZIP_STORED or data_offset % 16384:/if False and (item.compress_type != zipfile.ZIP_STORED or data_offset % 16384):/' tools/build_android.py
-
-      - name: Build APK
+      - name: Load signing key from secrets
         env:
-          ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
-          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/26.1.10909125
-          ANDROID_NDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}/ndk/26.1.10909125
+          KEYSTORE_BASE64: ${{ secrets.SENTRIX_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.SENTRIX_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/sentrix.jks"
+            {
+              echo "SENTRIX_KEYSTORE=$RUNNER_TEMP/sentrix.jks"
+              echo "SENTRIX_KEY_ALIAS=sentrix"
+              echo "SENTRIX_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "SENTRIX_KEY_PASSWORD=$KEYSTORE_PASSWORD"
+            } >> "$GITHUB_ENV"
+          else
+            echo "::warning::No SENTRIX_KEYSTORE_BASE64 secret, using a generated debug key."
+          fi
+
+      - name: Tests
+        run: make test
+
+      - name: Build, sign and verify
         run: make package
 
-      - name: Align APK properly with zipalign
-        run: |
-          ZIPALIGN=$(find $ANDROID_SDK_ROOT/build-tools -name zipalign | head -1)
-          cp dist/Sentrix-0.1.0.apk dist/Sentrix-0.1.0-unaligned.apk
-          $ZIPALIGN -f -p 16 dist/Sentrix-0.1.0-unaligned.apk dist/Sentrix-0.1.0.apk
-          rm dist/Sentrix-0.1.0-unaligned.apk
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: Sentrix-APK
           path: dist/Sentrix-0.1.0.apk
