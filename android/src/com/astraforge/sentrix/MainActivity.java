@@ -30,7 +30,7 @@ public final class MainActivity extends Activity {
         scroll.addView(root);
 
         TextView title = text("SENTRIX", 30, Color.rgb(45, 212, 191), true);
-        TextView subtitle = text("Android renderer plugin • v0.1.0", 16, Color.rgb(148, 163, 184), false);
+        TextView subtitle = text("Android renderer plugin • v" + appVersion(), 16, Color.rgb(148, 163, 184), false);
         TextView device = text(deviceInfo(), 14, Color.rgb(226, 232, 240), false);
         TextView instructions = text(getString(R.string.instructions), 15, Color.rgb(203, 213, 225), false);
         root.addView(title);
@@ -51,6 +51,14 @@ public final class MainActivity extends Activity {
         });
         root.addView(copy);
         setContentView(scroll);
+    }
+
+    private String appVersion() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception ignored) {
+            return "unknown";
+        }
     }
 
     private TextView text(String value, int size, int color, boolean bold) {
