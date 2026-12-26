@@ -20,7 +20,7 @@
 
 ## 4 GB RAM profile
 
-Ye settings starting point hain; ye renderer FPS guarantee nahi karte. Renderer ka index cache default **1 MiB**, shader-source cache default **2 MiB** hai. GPU, CPU, Android version, launcher, Minecraft version, mods aur thermal throttling performance par effect dalte hain. Heavy shaders/modpacks ke saath smoothness guarantee nahi hai.
+Ye settings starting point hain; ye renderer FPS guarantee nahi karte. Renderer ka index cache default **4 MiB**, shader-source cache default **2 MiB** hai. GPU, CPU, Android version, launcher, Minecraft version, mods aur thermal throttling performance par effect dalte hain. Heavy shaders/modpacks ke saath smoothness guarantee nahi hai.
 
 | Minecraft option | Suggested value |
 | --- | --- |
@@ -71,7 +71,7 @@ Default signing uses a generated **debug keystore** in ignored `build/android/si
 | Environment variable | Default | Purpose |
 | --- | --- | --- |
 | `SENTRIX_PROFILE` | `low` | Profile label; plugin defaults to low-memory caches |
-| `SENTRIX_INDEX_CACHE_KB` | `1024` | Index emulation budget in KiB, 0 disables caching |
+| `SENTRIX_INDEX_CACHE_KB` | `4096` | Index emulation budget in KiB, 0 disables caching |
 | `SENTRIX_SHADER_CACHE_KB` | `2048` | Original shader-source budget in KiB, 0 disables source retention |
 | `SENTRIX_ES_VERSION` | `auto` | `auto`, `3`, `31`, `32`, or `2`; `auto` attempts 3.2/3.1/3.0 |
 | `SENTRIX_LEGACY` | `auto` | `1`/`legacy` forces GL4ES; `0`/`modern` forces the modern path; `auto` detects version or fixed-function lookup |

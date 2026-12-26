@@ -3,9 +3,9 @@ PYTHON ?= python3
 BUILD := build/host
 NATIVE := native/backend.c native/egl.c native/dispatch.c native/gl_forward.c native/gl_legacy_forward.c native/gl_state.c native/gl_compat.c native/vertex.c native/shader.c native/index.c native/legacy.c
 LEGACY := $(wildcard third_party/gl4es/src/gl/*.c third_party/gl4es/src/gl/wrap/*.c third_party/gl4es/src/gl/math/*.c) third_party/gl4es/src/glx/hardext.c
-CFLAGS ?= -O2 -g
+CFLAGS ?= -O3 -g -fomit-frame-pointer
 COMMON := -std=c11 -fPIC -fvisibility=hidden -Wall -Wextra -Werror -Wno-unused-parameter -Wno-unused-function -Wno-misleading-indentation -I native
-LEGACY_FLAGS := -std=gnu11 -fPIC -fvisibility=hidden -O2 -w -DSENTRIX_LEGACY -DNO_LOADER -DNO_INIT_CONSTRUCTOR -DNOEGL -DNOX11 -DNO_GBM -DDEFAULT_ES=2 -I third_party/gl4es/include -I third_party/gl4es/src
+LEGACY_FLAGS := -std=gnu11 -fPIC -fvisibility=hidden -O3 -fomit-frame-pointer -w -DSENTRIX_LEGACY -DNO_LOADER -DNO_INIT_CONSTRUCTOR -DNOEGL -DNOX11 -DNO_GBM -DDEFAULT_ES=2 -I third_party/gl4es/include -I third_party/gl4es/src
 
 .PHONY: all test clean android package verify
 all: $(BUILD)/libsentrix.so $(BUILD)/libsentrix_legacy.so
