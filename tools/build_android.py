@@ -14,9 +14,32 @@ import zipfile
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build/android"
 DIST = ROOT / "dist"
-APK = DIST / "Sentrix-0.1.1.apk"
-ARTIFACT = ROOT / "artifacts/Sentrix-0.1.1.apk"
-VERSION = "0.1.1"
+VERSION_FILE = ROOT / "version.properties"
+
+def load_version() -> tuple[str, int]:
+    values: dict[str, str] = {}
+    if VERSION_FILE.is_file():
+        for raw in VERSION_FILE.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            values[key.strip()] = value.strip()
+    name = values.get("VERSION_NAME", "0.1.0")
+    code_text = values.get("VERSION_CODE", "1")
+    if not name or any(ch.isspace() for ch in name):
+        raise ValueError("VERSION_NAME must be a non-empty value without whitespace")
+    try:
+        code = int(code_text)
+    except ValueError as error:
+        raise ValueError("VERSION_CODE must be a positive integer") from error
+    if code < 1:
+        raise ValueError("VERSION_CODE must be >= 1")
+    return name, code
+
+VERSION, VERSION_CODE = load_version()
+APK = DIST / f"Sentrix-{VERSION}.apk"
+ARTIFACT = ROOT / f"artifacts/Sentrix-{VERSION}.apk"
 ABIS = {
     "arm64-v8a": ("aarch64-linux-android", "aarch64-linux-android", "aarch64-linux-android26", 183, 64),
     "armeabi-v7a": ("arm-linux-androideabi", "arm-linux-android", "armv7a-linux-androideabi26", 40, 32),
@@ -346,8 +369,14 @@ def compile_resources() -> Path:
     directory.mkdir(parents=True, exist_ok=True)
     flat = BUILD / "resources.zip"
     linked = BUILD / "linked.apk"
+    manifest = BUILD / "AndroidManifest.xml"
+    template = (ROOT / "android/AndroidManifest.xml").read_text(encoding="utf-8")
+    manifest.write_text(
+        template.replace("${SENTRIX_VERSION_CODE}", str(VERSION_CODE)).replace("${SENTRIX_VERSION_NAME}", VERSION),
+        encoding="utf-8",
+    )
     run([aapt2(), "compile", "--dir", ROOT / "android/res", "-o", flat])
-    run([aapt2(), "link", "-I", android_jar(), "--manifest", ROOT / "android/AndroidManifest.xml", "--java", directory, "-o", linked, flat])
+    run([aapt2(), "link", "-I", android_jar(), "--manifest", manifest, "--java", directory, "-o", linked, flat])
     return linked
 
 
