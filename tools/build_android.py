@@ -452,7 +452,14 @@ def package(abis: list[str]) -> Path:
     DIST.mkdir(parents=True, exist_ok=True)
     if APK.exists():
         APK.unlink()
-    run([java(), "-jar", android_tool_jar("apksigner.jar"), "sign", "--ks", keystore, "--ks-key-alias", alias, "--ks-pass", "env:SENTRIX_KEYSTORE_PASSWORD", "--key-pass", "env:SENTRIX_KEY_PASSWORD", "--min-sdk-version", "26", "--v1-signing-enabled", "true", "--v2-signing-enabled", "true", "--v3-signing-enabled", "true", "--out", APK, unsigned], env=env)
+    sign = [java(), "-jar", android_tool_jar("apksigner.jar"), "sign", "--ks", keystore, "--ks-key-alias", alias, "--ks-pass", "env:SENTRIX_KEYSTORE_PASSWORD", "--key-pass", "env:SENTRIX_KEY_PASSWORD", "--min-sdk-version", "26", "--v1-signing-enabled", "true", "--v2-signing-enabled", "true", "--v3-signing-enabled", "true", "--out", APK, unsigned]
+    at = sign.index("sign") + 1
+    try:
+        # build-tools 35+ rewrites library alignment unless told to keep our 16 KiB one.
+        run([*sign[:at], "--alignment-preserved", "true", *sign[at:]], env=env)
+    except subprocess.CalledProcessError:
+        print("apksigner has no --alignment-preserved; signing without it", flush=True)
+        run(sign, env=env)
     verify(APK, abis)
     ARTIFACT.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(APK, ARTIFACT)
@@ -481,7 +488,7 @@ def verify(apk: Path, abis: list[str] | None = None) -> None:
                 header = struct.unpack_from("<IHHHHHIIIHH", apk_data, item.header_offset)
                 data_offset = item.header_offset + 30 + header[-2] + header[-1]
                 if item.compress_type != zipfile.ZIP_STORED or data_offset % 16384:
-                    raise ValueError(f"{abi} {library} is compressed or not 16 KiB aligned")
+                    raise ValueError(f"{abi} {library} is compressed or not 16 KiB aligned (method={item.compress_type}, offset={data_offset})")
                 temporary = BUILD / "verify" / abi / library
                 temporary.parent.mkdir(parents=True, exist_ok=True)
                 temporary.write_bytes(package_zip.read(item))
