@@ -31,6 +31,10 @@ jobs:
           yes | sdkmanager --licenses || true
           sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125"
 
+      - name: Patch build script (allow NDK symbols)
+        run: |
+          sed -i 's/"pthread_getspecific", "pthread_setspecific"/"pthread_getspecific", "pthread_setspecific", "__system_property_get", "getauxval"/' tools/build_android.py
+
       - name: Build APK
         env:
           ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
