@@ -1,0 +1,2 @@
+# Preserve upstream GL4ES formatting; the vendored snapshot is reviewed separately.
+third_party/gl4es/** -whitespace linguist-vendored=true

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.astraforge.sentrix"
+    android:versionCode="1"
+    android:versionName="0.1.0">
+
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
+    <uses-feature android:glEsVersion="0x00030000" android:required="true" />
+
+    <application
+        android:label="@string/app_name"
+        android:icon="@drawable/ic_launcher"
+        android:allowBackup="false"
+        android:extractNativeLibs="true"
+        android:hasCode="true">
+        <activity
+            android:name="com.astraforge.sentrix.MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@android:style/Theme.Material.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- FCL / Zalith renderer-plugin v1 fallback. -->
+        <meta-data android:name="fclPlugin" android:value="true" />
+        <meta-data android:name="zalithRendererPlugin" android:value="true" />
+        <meta-data android:name="renderer" android:value="Sentrix:libsentrix.so:libsentrix.so" />
+        <meta-data android:name="des" android:value="Sentrix - legacy and modern Minecraft Java / GLES 3 (experimental)" />
+        <meta-data android:name="boatEnv" android:value="LIBGL_ES=3:SENTRIX_PROFILE=low:SENTRIX_LEGACY=auto:LIBGL_NOBANNER=1" />
+        <meta-data android:name="pojavEnv" android:value="LIBGL_ES=3:POJAV_RENDERER=opengles3:LIBGL_EGL=libsentrix.so:POJAVEXEC_EGL=libsentrix.so:SENTRIX_PROFILE=low:SENTRIX_LEGACY=auto:LIBGL_NOBANNER=1:SENTRIX_INDEX_CACHE_KB=1024:SENTRIX_SHADER_CACHE_KB=2048" />
+        <meta-data android:name="minMCVer" android:value="" />
+        <meta-data android:name="maxMCVer" android:value="" />
+
+        <!-- v2 is preferred by launchers that understand it; v1 remains for older builds. -->
+        <meta-data android:name="fclPlugin_V2" android:resource="@string/sentrix_config" />
+    </application>
+</manifest>

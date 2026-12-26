@@ -1,0 +1,12 @@
+# Local build and signing output
+build/
+dist/
+.cache/
+.keys/
+*.jks
+*.keystore
+*.p12
+*.pem
+!docs/*.pem
+__pycache__/
+*.pyc
