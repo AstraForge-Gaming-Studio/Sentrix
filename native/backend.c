@@ -49,7 +49,7 @@ static void initialize_backend(void) {
 #ifndef __ANDROID__
         if (!gles_handle) gles_handle = open_library("libGLESv2.so.2");
 #endif
-        if (gles_handle && strcmp(gles_name, "libGLESv2.so") != 0) gles2_handle = open_library("libGLESv2.so");
+        if (gles_handle && strcmp(gles_name, "libGLESv3.so") == 0) gles2_handle = open_library("libGLESv2.so");
         __atomic_store_n(&backend_ready, 1, __ATOMIC_RELEASE);
     }
     sentrix_unlock(&backend_lock);

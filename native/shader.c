@@ -84,6 +84,18 @@ static int parse_version(const char *source, size_t *at, size_t *end, int *versi
     *at = line; *end = q; *version = (int)v; *es = is_es; return 1;
 }
 
+/* GLES refuses to link stages with different #version numbers, so every
+ * translated desktop shader must target the same one: the context's own.
+ * Returns 0 when there is no current context. */
+static int host_es_version(void) {
+    typedef const GLubyte *(*fn_t)(GLenum); fn_t fn=(fn_t)sentrix_backend_host_gl("glGetString");
+    const char *text=fn?(const char *)fn(GL_VERSION):NULL; const char *p=text?strstr(text,"OpenGL ES "):NULL; int version;
+    if(!p) return 0;
+    p+=10; if(!digit((unsigned char)p[0]) || p[1]!='.' || !digit((unsigned char)p[2])) return 0;
+    version=(p[0]-'0')*100+(p[2]-'0')*10;
+    return version>320?320:version<300?0:version;
+}
+
 static int desktop_extension(const char *line, size_t length) {
     return strstr(line,"GL_ARB_") && (size_t)(strstr(line,"GL_ARB_")-line) < length;
 }
@@ -187,22 +199,21 @@ static int output_declaration(const char *source, size_t start, size_t end, cons
 char *sentrix_translate_shader(const char *source, size_t length, const SentrixShaderOptions *options) {
     struct Buffer out = {0};
     size_t at=0, end=length, p=0, i, q, line_start, line_end, n;
-    int version=0, es=0, has_version=0, generated_frag=0, generated_frag_data[8]={0}, texture_buffer=0;
+    int version=0, es=0, has_version=0, target, generated_frag=0, generated_frag_data[8]={0}, texture_buffer=0;
     unsigned int stage = options ? options->stage : 0;
     if (!source || length > MAX_SHADER_BYTES) return NULL;
     if (length && (unsigned char)source[0]==0xEF && length>=3 && (unsigned char)source[1]==0xBB && (unsigned char)source[2]==0xBF) p=3;
     has_version=parse_version(source,&at,&end,&version,&es);
     texture_buffer=buffer_sampler(source,length);
+    target=host_es_version();
+    if (!target) target=texture_buffer?320:300;
     if (has_version) {
-        append_n(&out,source,p); /* BOM is deliberately not emitted */
-        out.length=0; if (out.data) out.data[0]='\0';
         if (at>p) append_n(&out,source+p,at-p);
-        if (es && version>=300 && version<=320) { append(&out,"#version "); append_number(&out,(unsigned int)(texture_buffer && version<320?320:version)); append(&out," es\n"); }
-        else { append(&out,texture_buffer?"#version 320 es\n":"#version 300 es\n"); }
+        /* ES sources keep their own version so hand-written pairs still match. */
+        if (es && version>=300 && version<=320) target=(texture_buffer && version<310)?target:version;
         p=end;
-    } else {
-        append(&out,texture_buffer?"#version 320 es\n":"#version 300 es\n");
     }
+    append(&out,"#version "); append_number(&out,(unsigned int)target); append(&out," es\n");
     if(texture_buffer) append(&out,"#extension GL_EXT_texture_buffer : enable\n");
     if(!precision_declared(source,length,"float")) append(&out,"precision highp float;\n");
     if(!precision_declared(source,length,"int")) append(&out,"precision highp int;\n");

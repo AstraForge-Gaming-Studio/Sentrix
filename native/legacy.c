@@ -44,10 +44,19 @@ static int detect_version(void) {
     return -1;
 }
 
+/* Runs on every GL call, so the environment is read only once. */
+static int forced_mode(void) {
+    static int cached=-1; int value=__atomic_load_n(&cached,__ATOMIC_RELAXED); const char *setting;
+    if(value>=0) return value;
+    setting=getenv("SENTRIX_LEGACY"); value=0;
+    if(setting && (strcmp(setting,"1")==0 || strcmp(setting,"true")==0 || strcmp(setting,"legacy")==0)) value=1;
+    else if(setting && (strcmp(setting,"0")==0 || strcmp(setting,"false")==0 || strcmp(setting,"modern")==0)) value=2;
+    __atomic_store_n(&cached,value,__ATOMIC_RELAXED); return value;
+}
+
 SENTRIX_API int sentrix_legacy_mode(void) {
-    const char *setting=getenv("SENTRIX_LEGACY");
-    if(setting && (strcmp(setting,"1")==0 || strcmp(setting,"true")==0 || strcmp(setting,"legacy")==0)) return 1;
-    if(setting && (strcmp(setting,"0")==0 || strcmp(setting,"false")==0 || strcmp(setting,"modern")==0)) return 0;
+    int forced=forced_mode();
+    if(forced) return forced==1;
     if(__atomic_load_n(&legacy_active,__ATOMIC_ACQUIRE)) return 1;
     if(!__atomic_load_n(&detected,__ATOMIC_ACQUIRE)) {
         int value=detect_version();
