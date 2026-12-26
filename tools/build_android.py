@@ -14,9 +14,9 @@ import zipfile
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build/android"
 DIST = ROOT / "dist"
-APK = DIST / "Sentrix-0.1.0.apk"
-ARTIFACT = ROOT / "artifacts/Sentrix-0.1.0.apk"
-VERSION = "0.1.0"
+APK = DIST / "Sentrix-0.1.1.apk"
+ARTIFACT = ROOT / "artifacts/Sentrix-0.1.1.apk"
+VERSION = "0.1.1"
 ABIS = {
     "arm64-v8a": ("aarch64-linux-android", "aarch64-linux-android", "aarch64-linux-android26", 183, 64),
     "armeabi-v7a": ("arm-linux-androideabi", "arm-linux-android", "armv7a-linux-androideabi26", 40, 32),
