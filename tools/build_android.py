@@ -247,7 +247,7 @@ def compile_native(abis: list[str]) -> None:
             command = [zig, "cc", "-target", zig_target, "-ffreestanding", "-fno-builtin", "-nostdlib", "-Wl,-z,max-page-size=16384", "-Wl,-soname,libsentrix.so", stub / "crtbegin_so.o"]
             if abi == "armeabi-v7a":
                 command.extend(["-mcpu=cortex_a8", "-mfpu=neon", "-mfloat-abi=softfp"])
-        command.extend(["-std=c11", "-fPIC", "-fvisibility=hidden", "-O3", "-fomit-frame-pointer", "-Wall", "-Wextra", "-Werror", "-Wno-unused-parameter", "-Wno-unused-function", "-Wno-misleading-indentation", "-fno-stack-protector", "-I", ROOT / "native", "-shared", "-Wl,-soname,libsentrix.so", "-Wl,--strip-debug", *SOURCES])
+        command.extend(["-std=c11", "-fPIC", "-fvisibility=hidden", "-O3", "-fomit-frame-pointer", "-Wall", "-Wextra", "-Werror", "-Wno-unused-parameter", "-Wno-unused-function", "-Wno-misleading-indentation", "-fno-stack-protector", f'-DSENTRIX_VERSION="{VERSION}"', "-I", ROOT / "native", "-shared", "-Wl,-soname,libsentrix.so", "-Wl,--strip-debug", *SOURCES])
         if ndk:
             command.extend(["-ldl", "-lm"])
         else:
