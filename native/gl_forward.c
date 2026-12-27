@@ -1041,12 +1041,6 @@ SENTRIX_API void glStencilOpSeparate(GLenum face, GLenum sfail, GLenum dpfail, G
     if (fn) fn(face, sfail, dpfail, dppass);
 }
 
-SENTRIX_API void glTexImage2D(GLenum target, GLint level, GLint internalformat, GLsizei width, GLsizei height, GLint border, GLenum format, GLenum type, const void * pixels) {
-    static void *slot;
-    void (*fn)(GLenum, GLint, GLint, GLsizei, GLsizei, GLint, GLenum, GLenum, const void *) = (void (*)(GLenum, GLint, GLint, GLsizei, GLsizei, GLint, GLenum, GLenum, const void *))sentrix_gl_resolve("glTexImage2D", &slot);
-    if (fn) fn(target, level, internalformat, width, height, border, format, type, pixels);
-}
-
 SENTRIX_API void glTexImage3D(GLenum target, GLint level, GLint internalformat, GLsizei width, GLsizei height, GLsizei depth, GLint border, GLenum format, GLenum type, const void * pixels) {
     static void *slot;
     void (*fn)(GLenum, GLint, GLint, GLsizei, GLsizei, GLsizei, GLint, GLenum, GLenum, const void *) = (void (*)(GLenum, GLint, GLint, GLsizei, GLsizei, GLsizei, GLint, GLenum, GLenum, const void *))sentrix_gl_resolve("glTexImage3D", &slot);
@@ -1609,7 +1603,6 @@ void *sentrix_forward_gl_lookup(const char *name) {
     if (strcmp(name, "glStencilMaskSeparate") == 0) return (void *)glStencilMaskSeparate;
     if (strcmp(name, "glStencilOp") == 0) return (void *)glStencilOp;
     if (strcmp(name, "glStencilOpSeparate") == 0) return (void *)glStencilOpSeparate;
-    if (strcmp(name, "glTexImage2D") == 0) return (void *)glTexImage2D;
     if (strcmp(name, "glTexImage3D") == 0) return (void *)glTexImage3D;
     if (strcmp(name, "glTexParameterIiv") == 0) return (void *)glTexParameterIiv;
     if (strcmp(name, "glTexParameterIuiv") == 0) return (void *)glTexParameterIuiv;

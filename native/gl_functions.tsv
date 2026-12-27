@@ -169,7 +169,6 @@ glStencilMask	void	GLuint mask
 glStencilMaskSeparate	void	GLenum face;GLuint mask
 glStencilOp	void	GLenum fail;GLenum zfail;GLenum zpass
 glStencilOpSeparate	void	GLenum face;GLenum sfail;GLenum dpfail;GLenum dppass
-glTexImage2D	void	GLenum target;GLint level;GLint internalformat;GLsizei width;GLsizei height;GLint border;GLenum format;GLenum type;const void * pixels
 glTexImage3D	void	GLenum target;GLint level;GLint internalformat;GLsizei width;GLsizei height;GLsizei depth;GLint border;GLenum format;GLenum type;const void * pixels
 glTexParameterIiv	void	GLenum target;GLenum pname;const GLint * params
 glTexParameterIuiv	void	GLenum target;GLenum pname;const GLuint * params

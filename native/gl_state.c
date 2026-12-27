@@ -116,6 +116,17 @@ SENTRIX_API void glLinkProgram(GLuint program) { typedef void (*fn_t)(GLuint); s
 SENTRIX_API void glBindFragDataLocation(GLuint program, GLuint color, const GLchar *name) { typedef void (*fn_t)(GLuint,GLuint,const GLchar *); static void *slot; fn_t fn=(fn_t)sentrix_gl_resolve("glBindFragDataLocation",&slot); if(fn) fn(program,color,name); else { fn=(fn_t)sentrix_backend_gl("glBindFragDataLocationEXT"); if(fn) fn(program,color,name); } sentrix_program_bind(program,color,name); }
 SENTRIX_API GLint glGetFragDataLocation(GLuint program, const GLchar *name) { typedef GLint (*fn_t)(GLuint,const GLchar *); static void *slot; fn_t fn=(fn_t)sentrix_gl_resolve("glGetFragDataLocation",&slot); int stored=sentrix_program_binding(program,name); if(stored>=0) return stored; if(fn) return fn(program,name); fn=(fn_t)sentrix_backend_gl("glGetFragDataLocationEXT"); if(fn) return fn(program,name); return -1; }
 
+/* Desktop GL accepts these depth formats with FLOAT data; GLES only accepts
+ * DEPTH_COMPONENT32F. Minecraft creates its depth buffers this way. */
+SENTRIX_API void glTexImage2D(GLenum target, GLint level, GLint internalformat, GLsizei width, GLsizei height, GLint border, GLenum format, GLenum type, const void *pixels) {
+    typedef void (*fn_t)(GLenum,GLint,GLint,GLsizei,GLsizei,GLint,GLenum,GLenum,const void *); static void *slot; fn_t fn=(fn_t)sentrix_gl_resolve("glTexImage2D",&slot);
+    if(!sentrix_legacy_mode() && format==0x1902 /* GL_DEPTH_COMPONENT */) {
+        if(type==0x1406 /* GL_FLOAT */) internalformat=0x8CAC; /* GL_DEPTH_COMPONENT32F */
+        else if(internalformat==0x81A7 /* GL_DEPTH_COMPONENT32 */) internalformat=0x81A6; /* GL_DEPTH_COMPONENT24 */
+    }
+    if(fn) fn(target,level,internalformat,width,height,border,format,type,pixels);
+}
+
 SENTRIX_API void glBindTexture(GLenum target, GLuint texture) { typedef void (*fn_t)(GLenum,GLuint); static void *slot; fn_t fn=(fn_t)sentrix_gl_resolve("glBindTexture",&slot); if(target==GL_TEXTURE_1D) target=GL_TEXTURE_2D; if(fn) fn(target,texture); }
 SENTRIX_API void glBufferData(GLenum target, GLsizeiptr size, const void *data, GLenum usage) { typedef void (*fn_t)(GLenum,GLsizeiptr,const void *,GLenum); static void *slot; fn_t fn=(fn_t)sentrix_gl_resolve("glBufferData",&slot); if(fn) fn(target,size,data,usage); if(target==GL_ELEMENT_ARRAY_BUFFER) sentrix_index_invalidate_current(); }
 SENTRIX_API void glBufferSubData(GLenum target, GLintptr offset, GLsizeiptr size, const void *data) { typedef void (*fn_t)(GLenum,GLintptr,GLsizeiptr,const void *); static void *slot; fn_t fn=(fn_t)sentrix_gl_resolve("glBufferSubData",&slot); if(fn) fn(target,offset,size,data); if(target==GL_ELEMENT_ARRAY_BUFFER) sentrix_index_invalidate_current(); }
