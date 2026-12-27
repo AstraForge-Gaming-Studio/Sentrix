@@ -54,5 +54,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Sentrix-APK
-          path: dist/Sentrix-0.1.0.apk
+          path: dist/Sentrix-*.apk
           if-no-files-found: error
