@@ -85,4 +85,5 @@ void glGetQueryObjecti64v(GLuint id, GLenum pname, GLint64 *params);
 void glGetQueryObjectui64v(GLuint id, GLenum pname, GLuint64 *params);
 void *sentrix_vertex_lookup(const char *name);
 
+SENTRIX_API void glBufferStorage(GLenum target, GLsizeiptr size, const void *data, GLbitfield flags);
 #endif

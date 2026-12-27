@@ -11,13 +11,40 @@ static const char *extensions[] = {
     "GL_ARB_pixel_buffer_object", "GL_ARB_shader_objects", "GL_ARB_vertex_shader",
     "GL_ARB_fragment_shader", "GL_ARB_shading_language_100", "GL_ARB_texture_storage",
     "GL_ARB_explicit_attrib_location", "GL_ARB_shader_bit_encoding", "GL_ARB_timer_query",
-    "GL_ARB_texture_buffer_object"
+    "GL_ARB_texture_buffer_object", "GL_ARB_buffer_storage"
 };
 static char extension_string[1024];
-static int extension_built;
-static size_t extension_cached_count;
-static size_t extension_count(void) { size_t count=sizeof(extensions)/sizeof(extensions[0]); if(!sentrix_backend_host_gl("glTexBuffer") && !sentrix_backend_host_gl("glTexBufferEXT") && !sentrix_backend_host_gl("glTexBufferOES")) count--; return count; }
-static const char *extension_list(void) { size_t i,pos=0,count=extension_count(); if(!extension_built || extension_cached_count!=count) { for(i=0;i<count;i++) { size_t n=strlen(extensions[i]); if(pos+n+2>=sizeof(extension_string)) break; if(pos) extension_string[pos++]=' '; memcpy(extension_string+pos,extensions[i],n); pos+=n; } extension_string[pos]='\0'; extension_built=1; extension_cached_count=count; } return extension_string; }
+/* Persistent mapping lets Minecraft stream vertex data without stalling every
+ * frame. Offered only where the driver has it and base-vertex draws are native
+ * (the index emulation cannot read immutable buffers). */
+static int buffer_storage_supported(void) {
+    typedef const GLubyte *(*string_t)(GLenum); string_t get; const char *list,*version,*setting=getenv("SENTRIX_BUFFER_STORAGE");
+    if(setting && strcmp(setting,"0")==0) return 0;
+    get=(string_t)sentrix_backend_host_gl("glGetString"); if(!get) return 0;
+    version=(const char *)get(GL_VERSION); list=(const char *)get(GL_EXTENSIONS);
+    return version && strstr(version,"OpenGL ES 3.2") && list && strstr(list,"GL_EXT_buffer_storage") && sentrix_backend_host_gl("glBufferStorageEXT");
+}
+static int extension_available(const char *name) {
+    if(strcmp(name,"GL_ARB_texture_buffer_object")==0) return sentrix_backend_host_gl("glTexBuffer") || sentrix_backend_host_gl("glTexBufferEXT") || sentrix_backend_host_gl("glTexBufferOES");
+    if(strcmp(name,"GL_ARB_buffer_storage")==0) return buffer_storage_supported();
+    return 1;
+}
+static const char *extension_at(size_t index) {
+    size_t i; for(i=0;i<sizeof(extensions)/sizeof(extensions[0]);i++) if(extension_available(extensions[i]) && index--==0) return extensions[i];
+    return NULL;
+}
+static size_t extension_count(void) { size_t count=0; while(extension_at(count)) count++; return count; }
+static const char *extension_list(void) {
+    size_t i,pos=0; const char *name;
+    for(i=0;(name=extension_at(i));i++) { size_t n=strlen(name); if(pos+n+2>=sizeof(extension_string)) break; if(pos) extension_string[pos++]=' '; memcpy(extension_string+pos,name,n); pos+=n; }
+    extension_string[pos]='\0'; return extension_string;
+}
+
+SENTRIX_API void glBufferStorage(GLenum target, GLsizeiptr size, const void *data, GLbitfield flags) {
+    typedef void (*fn_t)(GLenum,GLsizeiptr,const void *,GLbitfield); static void *slot;
+    fn_t fn=(fn_t)sentrix_gl_resolve(sentrix_legacy_mode()?"glBufferStorage":"glBufferStorageEXT",&slot);
+    if(fn) fn(target,size,data,flags); else sentrix_set_gl_error(GL_INVALID_OPERATION);
+}
 
 /* GL_FRAMEBUFFER_SRGB is off by default on desktop GL but on by default in
  * GLES. Match desktop, else colours get gamma-encoded twice (faded screen).
@@ -43,7 +70,7 @@ SENTRIX_API const GLubyte *glGetString(GLenum name) {
     }
     fn=(fn_t)sentrix_gl_resolve("glGetString",&slot); return fn?fn(name):NULL;
 }
-SENTRIX_API const GLubyte *glGetStringi(GLenum name, GLuint index) { typedef const GLubyte *(*fn_t)(GLenum,GLuint); static void *slot; fn_t fn; if(name==GL_EXTENSIONS && !sentrix_legacy_mode()) return index<extension_count()?(const GLubyte *)extensions[index]:NULL; fn=(fn_t)sentrix_gl_resolve("glGetStringi",&slot); return fn?fn(name,index):NULL; }
+SENTRIX_API const GLubyte *glGetStringi(GLenum name, GLuint index) { typedef const GLubyte *(*fn_t)(GLenum,GLuint); static void *slot; fn_t fn; if(name==GL_EXTENSIONS && !sentrix_legacy_mode()) return (const GLubyte *)extension_at(index); fn=(fn_t)sentrix_gl_resolve("glGetStringi",&slot); return fn?fn(name,index):NULL; }
 SENTRIX_API void glGetIntegerv(GLenum name, GLint *data) {
     typedef void (*fn_t)(GLenum,GLint *); static void *slot; fn_t fn; int legacy=sentrix_legacy_mode();
     if(!data) return;
