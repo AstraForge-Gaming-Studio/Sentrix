@@ -25,7 +25,7 @@ SPECIAL = {
     "glFramebufferTexture", "glGetBufferParameteri64v", "glGetError", "glGetIntegerv",
     "glGetMultisamplefv", "glGetShaderSource", "glGetString", "glGetStringi", "glLinkProgram",
     "glMapBufferRange", "glSampleMaski", "glShaderSource", "glUnmapBuffer",
-    "glEnable", "glDisable", "glIsEnabled", "glGetFragDataLocation", "glTexBuffer",
+    "glEnable", "glDisable", "glIsEnabled", "glGetFragDataLocation", "glTexBuffer", "glTexImage2D",
 }
 # These are GLES names that are useful to Minecraft/mod loaders, but are not in
 # desktop GL 3.3.  They are forwarded only when the device actually exports them.
