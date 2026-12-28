@@ -1,0 +1,10 @@
+# Sentrix 4 GB preset. Apply only these keys to the selected instance's options.txt.
+# Minecraft option names and values may vary by version; back up the original file.
+renderDistance:6
+simulationDistance:4
+graphicsMode:0
+particles:2
+entityDistanceScaling:0.5
+maxFps:60
+mipmapLevels:2
+biomeBlendRadius:2
