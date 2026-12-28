@@ -2,6 +2,9 @@ name: Sync Current Branch to Main
 
 on:
   workflow_dispatch:
+  push:
+    branches-ignore:
+      - main
 
 permissions:
   contents: write
@@ -11,21 +14,30 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout current branch
+      - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Push current branch to main
+      - name: Configure Git
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
+      - name: Sync branch into main
+        run: |
+          CURRENT_BRANCH="${GITHUB_REF_NAME}"
+
+          echo "Current branch: $CURRENT_BRANCH"
+
           git fetch origin main
 
-          git checkout -B main
+          git checkout main
+          git pull origin main
 
-          git add -A
-          git commit -m "Sync current branch to main" || echo "Nothing to commit"
+          echo "Merging $CURRENT_BRANCH into main..."
 
-          git push origin main --force
+          git merge "origin/$CURRENT_BRANCH" --no-edit
+
+          git push origin main
