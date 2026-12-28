@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sentrix Renderer — Minecraft Java on Android</title>
+<meta name="description" content="Sentrix is an open-source OpenGL to OpenGL ES renderer plugin for Minecraft: Java Edition 1.17+ on Android.">
+<meta property="og:title" content="Sentrix Renderer">
+<meta property="og:description" content="Smooth OpenGL for Minecraft: Java Edition on Android.">
+<meta name="theme-color" content="#080b14">
+<link rel="icon" href="assets/favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080b14;--panel:#111728;--line:#232c45;--text:#eef2ff;--muted:#9aa6c4;--blue:#3cb6ff;--red:#ff5a47;--gold:#ffc53d;--green:#7ed957}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:400 17px/1.65 Outfit,system-ui,sans-serif;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.wrap{max-width:1080px;margin:auto;padding:0 20px}
+.pixel{font-family:Silkscreen,monospace}
+nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0;gap:12px}
+nav .brand{display:flex;align-items:center;gap:10px;font-size:18px}
+nav img{width:36px;height:36px;border-radius:8px}
+nav .links{display:flex;gap:22px;color:var(--muted);font-weight:600;font-size:15px}
+nav .links a:hover{color:var(--text)}
+header{display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center;padding:36px 0 70px}
+h1{font-size:clamp(34px,5.6vw,60px);line-height:1.08;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+h1 span{background:linear-gradient(90deg,var(--blue),#b98bff,var(--red));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--muted);font-size:19px;max-width:34em;margin:20px 0 28px}
+.hero-logo{width:100%;height:auto;aspect-ratio:1;max-width:440px;justify-self:center;border-radius:50%;-webkit-mask:radial-gradient(circle,#000 62%,transparent 71%);mask:radial-gradient(circle,#000 62%,transparent 71%);animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-12px)}}
+.buttons{display:flex;flex-wrap:wrap;gap:14px}
+.btn{display:inline-block;padding:14px 26px;font-weight:800;border:2px solid var(--line);box-shadow:0 5px 0 #0004;transition:transform .12s,box-shadow .12s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 7px 0 #0004}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #0004}
+.primary{background:var(--green);border-color:#a6f081;color:#0b1a05;box-shadow:0 5px 0 #3f8a24}
+.primary:hover{box-shadow:0 7px 0 #3f8a24}
+.primary:active{box-shadow:0 1px 0 #3f8a24}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.tags li{list-style:none;border:1px solid var(--line);background:var(--panel);padding:5px 12px;font-size:13px;color:var(--muted)}
+section{padding:64px 0}
+h2{font-family:Silkscreen,monospace;font-weight:400;font-size:clamp(23px,3.6vw,32px);margin-bottom:10px}
+.sub{color:var(--muted);margin-bottom:34px;max-width:40em}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--c);padding:24px}
+.card h3{font-size:19px;margin-bottom:8px}
+.card p{color:var(--muted);font-size:15.5px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+figure{background:var(--panel);border:1px solid var(--line);padding:10px}
+figure img{display:block;width:100%;height:auto}
+figcaption{display:flex;justify-content:space-between;align-items:baseline;padding:14px 6px 4px;color:var(--muted)}
+figcaption b{font:700 26px Silkscreen,monospace;color:var(--gold)}
+.note{font-size:14px;color:var(--muted);margin-top:18px}
+ol{list-style:none;counter-reset:s;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+ol li{counter-increment:s;background:var(--panel);border:1px solid var(--line);padding:22px}
+ol li::before{content:counter(s);display:block;font:700 34px Silkscreen,monospace;color:var(--blue);margin-bottom:6px}
+details{background:var(--panel);border:1px solid var(--line);padding:16px 20px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:600}
+details p{color:var(--muted);margin-top:10px}
+.cta{text-align:center;border-block:1px solid var(--line);background:linear-gradient(180deg,#10182c,var(--bg))}
+.cta .sub{margin-inline:auto}
+.notes{background:var(--panel);border:1px solid var(--line);padding:20px 24px;max-height:360px;overflow:auto;color:var(--muted);overflow-wrap:anywhere}
+.notes h3{color:var(--text);font-size:17px;margin:14px 0 6px}
+.notes h3:first-child{margin-top:0}
+.notes .item{padding-left:16px;text-indent:-12px}
+.note a{text-decoration:underline}
+footer{padding:36px 0 50px;color:var(--muted);font-size:14px;text-align:center}
+footer a{text-decoration:underline}
+@media(max-width:820px){
+ header{grid-template-columns:1fr;text-align:center;padding-top:10px}
+ .hero-logo{order:-1;max-width:300px}
+ .lead{margin-inline:auto}.buttons,.tags{justify-content:center}
+ .grid,.shots{grid-template-columns:1fr}
+ ol{grid-template-columns:1fr 1fr}
+ nav .links{gap:14px;font-size:14px}
+}
+@media(max-width:480px){ol{grid-template-columns:1fr}nav .brand span{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <nav>
+  <a class="brand pixel" href="#"><img src="assets/favicon.png" alt="Sentrix"><span>SENTRIX</span></a>
+  <div class="links"><a href="#features">Features</a><a href="#performance">Performance</a><a href="#install">Install</a><a data-gh="" href="https://github.com/">GitHub</a></div>
+ </nav>
+ <header>
+  <div>
+   <h1>Minecraft Java on your phone, <span>rendered smooth.</span></h1>
+   <p class="lead">Sentrix translates desktop OpenGL to OpenGL ES, so Minecraft: Java Edition 1.17 and newer can run on Android.</p>
+   <div class="buttons">
+    <a class="btn primary" data-gh="/releases/latest" href="https://github.com/">Download <span id="ver">latest</span></a>
+    <a class="btn" data-gh="" href="https://github.com/">View source</a>
+   </div>
+   <ul class="tags"><li>Minecraft 1.17+</li><li>Android 8.0+</li><li>OpenGL ES 3.0+</li><li>GPL-3.0</li></ul>
+  </div>
+  <img class="hero-logo" src="assets/logo.webp" width="720" height="720" alt="Sentrix Render logo">
+ </header>
+</div>
+
+<section id="whatsnew" hidden><div class="wrap">
+ <h2>What's new</h2>
+ <p class="sub"><b id="rel-name"></b><span id="rel-meta"></span></p>
+ <div class="notes" id="rel-notes"></div>
+ <p class="note"><a data-gh="/releases" href="https://github.com/">See all releases</a></p>
+</div></section>
+
+<section id="features"><div class="wrap">
+ <h2>What's inside</h2>
+ <p class="sub">A renderer plugin that does the translating, so your launcher and game don't have to.</p>
+ <div class="grid">
+  <div class="card" style="--c:var(--green)"><h3>Modern Minecraft</h3><p>Built for 1.17 up to the latest releases.</p></div>
+  <div class="card" style="--c:var(--blue)"><h3>Shader translation</h3><p>Minecraft's desktop GLSL is converted to GLSL ES automatically.</p></div>
+  <div class="card" style="--c:var(--gold)"><h3>Faster uploads</h3><p>Persistent buffer mapping on OpenGL ES 3.2 devices.</p></div>
+  <div class="card" style="--c:var(--red)"><h3>Launcher plugin</h3><p>For Fold Craft Launcher and Zalith Launcher 2.</p></div>
+  <div class="card" style="--c:#b98bff"><h3>Four ABIs</h3><p>arm64-v8a, armeabi-v7a, x86 and x86_64.</p></div>
+  <div class="card" style="--c:#8fa3c8"><h3>Open source</h3><p>Read it, build it, improve it. Licensed GPL-3.0.</p></div>
+ </div>
+</div></section>
+
+<section id="performance"><div class="wrap">
+ <h2>Seen on a real phone</h2>
+ <p class="sub">Two readings from a Realme 13 Pro 5G, one looking at the sky and one over a forest.</p>
+ <div class="shots">
+  <figure><img src="assets/fps-sky.webp" loading="lazy" alt="Game view of open sky with the counter at 326 FPS"><figcaption><span>Open sky</span><b>326 FPS</b></figcaption></figure>
+  <figure><img src="assets/fps-terrain.webp" loading="lazy" alt="Game view of a forest with the counter at 126 FPS"><figcaption><span>Forest terrain</span><b>126 FPS</b></figcaption></figure>
+ </div>
+ <p class="note">Moment-in-time readings, not averages. FPS depends on your device, the scene, settings, game version and mods.</p>
+</div></section>
+
+<section id="install"><div class="wrap">
+ <h2>Install in a minute</h2>
+ <p class="sub">No root needed.</p>
+ <ol>
+  <li>Download the APK from the latest release.</li>
+  <li>Install it. Android may ask to scan a new app first.</li>
+  <li>Open your launcher and choose <b>Sentrix</b> as the renderer.</li>
+  <li>Launch Minecraft and play.</li>
+ </ol>
+</div></section>
+
+<section><div class="wrap">
+ <h2>Questions</h2>
+ <p class="sub">The short answers.</p>
+ <details><summary>Sentrix is not in my launcher's list</summary><p>Restart the launcher after installing the APK.</p></details>
+ <details><summary>Which Minecraft versions work?</summary><p>Sentrix is made for 1.17 and newer. Older versions use an experimental path and are not officially supported.</p></details>
+ <details><summary>Does it work on every phone, with every mod?</summary><p>It is mainly tested on a Realme 13 Pro 5G. Mali and other GPUs, Sodium-style rendering mods and shader packs are not verified yet.</p></details>
+ <details><summary>My game crashes or shows a black screen</summary><p>Open a GitHub issue with your phone model, Android version, launcher, Minecraft version, mod list and latest.log.</p></details>
+</div></section>
+
+<section class="cta"><div class="wrap">
+ <h2>Ready to play?</h2>
+ <p class="sub">Free and open source.</p>
+ <a class="btn primary" data-gh="/releases/latest" href="https://github.com/">Download Sentrix</a>
+</div></section>
+
+<footer><div class="wrap">
+ Uses <a href="https://github.com/ptitSeb/gl4es">GL4ES</a> (MIT) for its legacy path.<br>
+ Sentrix is an independent project, not affiliated with Mojang or Microsoft.
+</div></footer>
+
+<script>
+// GitHub Pages ke address se repo apne aap pata chalta hai.
+// Custom domain use karo to yahan "username/repo" likh do.
+var REPO = "";
+(function () {
+  if (!REPO && /\.github\.io$/.test(location.hostname)) {
+    var owner = location.hostname.split(".")[0];
+    var name = location.pathname.split("/")[1] || location.hostname;
+    REPO = owner + "/" + name;
+  }
+  if (!REPO) return;
+  document.querySelectorAll("[data-gh]").forEach(function (a) {
+    a.href = "https://github.com/" + REPO + a.getAttribute("data-gh");
+  });
+  // Har baar page khulne par GitHub se sabse nayi release padhi jati hai.
+  fetch("https://api.github.com/repos/" + REPO + "/releases/latest")
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) { if (d && d.tag_name) show(d); })
+    .catch(function () {});
+
+  function show(d) {
+    document.getElementById("ver").textContent = d.tag_name;
+    var apk = (d.assets || []).filter(function (x) { return /\.apk$/i.test(x.name); })[0];
+    if (apk) {
+      document.querySelectorAll('[data-gh="/releases/latest"]').forEach(function (a) {
+        a.href = apk.browser_download_url;
+      });
+    }
+    var meta = "  •  " + new Date(d.published_at).toLocaleDateString("en-GB", {day: "numeric", month: "short", year: "numeric"});
+    if (apk) meta += "  •  " + (apk.size / 1048576).toFixed(1) + " MB";
+    document.getElementById("rel-name").textContent = d.name || d.tag_name;
+    document.getElementById("rel-meta").textContent = meta;
+    notes(d.body || "");
+    document.getElementById("whatsnew").hidden = false;
+  }
+
+  // Release notes ko sirf text ki tarah dikhate hain (HTML nahi chalta).
+  function notes(body) {
+    var box = document.getElementById("rel-notes");
+    body.replace(/<!--[\s\S]*?-->|<[^>]+>|!\[[^\]]*\]\([^)]*\)/g, "").split(/\r?\n/).forEach(function (line) {
+      var head = /^#{1,6}\s+/.test(line), item = /^\s*([-*]|\d+\.)\s+/.test(line);
+      var text = line.replace(/^#{1,6}\s+|^\s*([-*]|\d+\.)\s+|^>\s?/, "")
+                     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*|`/g, "").trim();
+      if (!text || /^-{3,}$/.test(text)) return;
+      var el = document.createElement(head ? "h3" : "p");
+      if (item) { el.className = "item"; text = "• " + text; }
+      el.textContent = text;
+      box.appendChild(el);
+    });
+  }
+})();
+</script>
+</body>
+</html>
