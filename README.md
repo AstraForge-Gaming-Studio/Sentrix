@@ -31,7 +31,7 @@ Minecraft: Java Edition speaks desktop OpenGL. Your phone speaks OpenGL ES. **Se
 | 🎮 **Modern Minecraft** | Made for 1.17+ up to the latest releases |
 | 🔁 **Shader translation** | Converts Minecraft's desktop GLSL to GLSL ES automatically |
 | 🚄 **Faster uploads** | Persistent buffer mapping on OpenGL ES 3.2 devices |
-| 🔌 **Plugin ready** | Fold Craft Launcher and Zalith Launcher 2 |
+| 🔌 **Plugin ready** | TurboCraft Launcher, Fold Craft Launcher and Zalith Launcher 2 |
 | 📦 **All common ABIs** | arm64-v8a, armeabi-v7a, x86, x86_64 |
 | 🆓 **Open source** | GPL-3.0 |
 
@@ -52,7 +52,7 @@ Minecraft: Java Edition speaks desktop OpenGL. Your phone speaks OpenGL ES. **Se
 
 1. Download the latest APK from [**Releases**](../../releases/latest)
 2. Install it on your phone
-3. Open **Fold Craft Launcher** or **Zalith Launcher 2**
+3. Open **TurboCraft Launcher**, **Fold Craft Launcher** or **Zalith Launcher 2**
 4. Select **Sentrix** as the renderer
 5. Launch Minecraft and enjoy 🎉
 
