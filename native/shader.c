@@ -1,4 +1,5 @@
 #include "shader.h"
+#include "convert.h"
 #include "gl.h"
 #include "backend.h"
 
@@ -94,14 +95,6 @@ static int host_es_version(void) {
     p+=10; if(!digit((unsigned char)p[0]) || p[1]!='.' || !digit((unsigned char)p[2])) return 0;
     version=(p[0]-'0')*100+(p[2]-'0')*10;
     return version>320?320:version<300?0:version;
-}
-
-/* Desktop GLSL converts int to float by itself; GLES does so only with this
- * extension. Minecraft 1.21.x shaders rely on it. */
-static int host_implicit_conversions(void) {
-    typedef const GLubyte *(*fn_t)(GLenum); fn_t fn=(fn_t)sentrix_backend_host_gl("glGetString");
-    const char *list=fn?(const char *)fn(GL_EXTENSIONS):NULL;
-    return list && strstr(list,"GL_EXT_shader_implicit_conversions");
 }
 
 static int desktop_extension(const char *line, size_t length) {
@@ -223,7 +216,6 @@ char *sentrix_translate_shader(const char *source, size_t length, const SentrixS
     }
     append(&out,"#version "); append_number(&out,(unsigned int)target); append(&out," es\n");
     if(texture_buffer) append(&out,"#extension GL_EXT_texture_buffer : enable\n");
-    if(target>=310 && !(has_version && es) && host_implicit_conversions()) append(&out,"#extension GL_EXT_shader_implicit_conversions : enable\n");
     if(!precision_declared(source,length,"float")) append(&out,"precision highp float;\n");
     if(!precision_declared(source,length,"int")) append(&out,"precision highp int;\n");
     append_sampler_precision(&out,source,length);
@@ -282,6 +274,7 @@ char *sentrix_translate_shader(const char *source, size_t length, const SentrixS
     }
     if (out.failed) { free(out.data); return NULL; }
     if (!out.data) { out.data=(char *)malloc(1); if (out.data) out.data[0]='\0'; }
+    if (out.data && !(has_version && es)) { char *typed=sentrix_explicit_conversions(out.data); if(typed) { free(out.data); out.data=typed; } }
     return out.data;
 }
 
