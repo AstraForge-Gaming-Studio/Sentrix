@@ -46,7 +46,7 @@ ABIS = {
     "x86": ("i686-linux-android", "x86-linux-android", "i686-linux-android26", 3, 32),
     "x86_64": ("x86_64-linux-android", "x86_64-linux-android", "x86_64-linux-android26", 62, 64),
 }
-SOURCES = [ROOT / "native" / name for name in ("backend.c", "egl.c", "dispatch.c", "gl_forward.c", "gl_legacy_forward.c", "gl_state.c", "gl_compat.c", "vertex.c", "shader.c", "index.c", "legacy.c")]
+SOURCES = [ROOT / "native" / name for name in ("backend.c", "egl.c", "dispatch.c", "gl_forward.c", "gl_legacy_forward.c", "gl_state.c", "gl_compat.c", "vertex.c", "shader.c", "convert.c", "index.c", "legacy.c")]
 LEGACY_SOURCES = sorted(path for directory in ("gl", "gl/wrap", "gl/math") for path in (ROOT / "third_party/gl4es/src" / directory).glob("*.c")) + [ROOT / "third_party/gl4es/src/glx/hardext.c"]
 LEGACY_FLAGS = ["-std=gnu11", "-fPIC", "-fvisibility=hidden", "-O3", "-fomit-frame-pointer", "-w", "-fno-stack-protector", "-DSENTRIX_LEGACY", "-DANDROID", "-DNO_LOADER", "-DNO_INIT_CONSTRUCTOR", "-DNOEGL", "-DNOX11", "-DNO_GBM", "-DDEFAULT_ES=2", "-I", ROOT / "third_party/gl4es/include", "-I", ROOT / "third_party/gl4es/src"]
 
