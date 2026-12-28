@@ -1,7 +1,7 @@
 CC ?= cc
 PYTHON ?= python3
 BUILD := build/host
-NATIVE := native/backend.c native/egl.c native/dispatch.c native/gl_forward.c native/gl_legacy_forward.c native/gl_state.c native/gl_compat.c native/vertex.c native/shader.c native/index.c native/legacy.c
+NATIVE := native/backend.c native/egl.c native/dispatch.c native/gl_forward.c native/gl_legacy_forward.c native/gl_state.c native/gl_compat.c native/vertex.c native/shader.c native/convert.c native/index.c native/legacy.c
 LEGACY := $(wildcard third_party/gl4es/src/gl/*.c third_party/gl4es/src/gl/wrap/*.c third_party/gl4es/src/gl/math/*.c) third_party/gl4es/src/glx/hardext.c
 CFLAGS ?= -O3 -g -fomit-frame-pointer
 COMMON := -std=c11 -fPIC -fvisibility=hidden -Wall -Wextra -Werror -Wno-unused-parameter -Wno-unused-function -Wno-misleading-indentation -I native
