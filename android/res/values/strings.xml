@@ -10,4 +10,9 @@
     <string name="help_title">Troubleshooting</string>
     <string name="help">Old version not starting? Set SENTRIX_LEGACY=1.\nNew version not starting? Set SENTRIX_LEGACY=0.\nCrash or black screen? Send latest.log with your bug report.</string>
     <string name="footnote">Performance and compatibility vary by device, launcher, game version and mods.</string>
+
+    <!-- Filled in by the build from GITHUB_REPOSITORY. -->
+    <string name="github_repo" translatable="false">__GITHUB_REPOSITORY__</string>
+    <!-- Paste your invite here, for example https://discord.gg/abc123. Empty hides the button. -->
+    <string name="https://discord.gg/bwkpJZB6NS" translatable="false"></string>
 </resources>
