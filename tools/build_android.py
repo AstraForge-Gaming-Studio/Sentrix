@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 from pathlib import Path
 import shutil
 import struct
@@ -375,7 +376,16 @@ def compile_resources() -> Path:
         template.replace("${SENTRIX_VERSION_CODE}", str(VERSION_CODE)).replace("${SENTRIX_VERSION_NAME}", VERSION),
         encoding="utf-8",
     )
-    run([aapt2(), "compile", "--dir", ROOT / "android/res", "-o", flat])
+    resources = BUILD / "res"
+    shutil.rmtree(resources, ignore_errors=True)
+    shutil.copytree(ROOT / "android/res", resources)
+    # GitHub Actions sets GITHUB_REPOSITORY; the app's update and bug buttons use it.
+    repository = os.environ.get("GITHUB_REPOSITORY", "")
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
+        repository = ""
+    strings = resources / "values/strings.xml"
+    strings.write_text(strings.read_text(encoding="utf-8").replace("__GITHUB_REPOSITORY__", repository), encoding="utf-8")
+    run([aapt2(), "compile", "--dir", resources, "-o", flat])
     run([aapt2(), "link", "-I", android_jar(), "--manifest", manifest, "--java", directory, "-o", linked, flat])
     return linked
 
