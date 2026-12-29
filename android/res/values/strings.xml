@@ -14,5 +14,5 @@
     <!-- Filled in by the build from GITHUB_REPOSITORY. -->
     <string name="github_repo" translatable="false">__GITHUB_REPOSITORY__</string>
     <!-- Paste your invite here, for example https://discord.gg/abc123. Empty hides the button. -->
-    <string name="https://discord.gg/bwkpJZB6NS" translatable="false"></string>
+        <string name="discord_invite" translatable="false">https://discord.gg/bwkpJZB6NS</string>
 </resources>
