@@ -72,10 +72,139 @@ public final class MainActivity extends Activity {
         settings.addView(copy, button);
 
         card(root, getString(R.string.help_title), getString(R.string.help));
+        actions(root);
         TextView footnote = label(getString(R.string.footnote), 12, MUTED, false);
         footnote.setGravity(Gravity.CENTER);
         root.addView(footnote, centered(-1, -2, 20));
         setContentView(scroll);
+    }
+
+    private void actions(LinearLayout root) {
+        final String repo = getString(R.string.github_repo).trim();
+        final String discord = getString(R.string.discord_invite).trim();
+        if (!repo.isEmpty()) {
+            final Button update = action(root, "Check for updates");
+            update.setOnClickListener(new android.view.View.OnClickListener() {
+                @Override public void onClick(android.view.View view) { checkForUpdates(update, repo); }
+            });
+            action(root, "Report a bug").setOnClickListener(new android.view.View.OnClickListener() {
+                @Override public void onClick(android.view.View view) {
+                    String info = "Sentrix " + appVersion() + "\n" + deviceInfo() + "\nMinecraft version: \nLauncher: \nMods: ";
+                    ((ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE))
+                            .setPrimaryClip(ClipData.newPlainText("Sentrix bug report", info));
+                    toast("Device info copied. Paste it into the issue and attach latest.log.");
+                    open("https://github.com/" + repo + "/issues/new");
+                }
+            });
+        }
+        if (!discord.isEmpty()) {
+            action(root, "Join our Discord").setOnClickListener(new android.view.View.OnClickListener() {
+                @Override public void onClick(android.view.View view) { open(discord); }
+            });
+        }
+    }
+
+    private Button action(LinearLayout root, String title) {
+        Button button = new Button(this);
+        button.setText(title);
+        button.setAllCaps(false);
+        button.setTextSize(15);
+        button.setTextColor(BRIGHT);
+        button.setBackground(rounded(CARD, 12));
+        button.setStateListAnimator(null);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(52));
+        params.topMargin = dp(12);
+        root.addView(button, params);
+        return button;
+    }
+
+    private void toast(String message) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+    }
+
+    private void open(String url) {
+        try {
+            startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+        } catch (android.content.ActivityNotFoundException missing) {
+            toast("No browser found.");
+        }
+    }
+
+    private void checkForUpdates(final Button button, final String repo) {
+        button.setEnabled(false);
+        button.setText("Checking\u2026");
+        new Thread(new Runnable() {
+            @Override public void run() {
+                String tag = null;
+                String link = "https://github.com/" + repo + "/releases/latest";
+                java.net.HttpURLConnection connection = null;
+                try {
+                    connection = (java.net.HttpURLConnection)new java.net.URL(
+                            "https://api.github.com/repos/" + repo + "/releases/latest").openConnection();
+                    connection.setConnectTimeout(10000);
+                    connection.setReadTimeout(10000);
+                    connection.setRequestProperty("Accept", "application/vnd.github+json");
+                    connection.setRequestProperty("User-Agent", "Sentrix");
+                    if (connection.getResponseCode() == 200) {
+                        java.util.Scanner scanner = new java.util.Scanner(connection.getInputStream(), "UTF-8").useDelimiter("\\A");
+                        org.json.JSONObject release = new org.json.JSONObject(scanner.hasNext() ? scanner.next() : "");
+                        scanner.close();
+                        tag = release.getString("tag_name");
+                        org.json.JSONArray assets = release.optJSONArray("assets");
+                        for (int i = 0; assets != null && i < assets.length(); i++) {
+                            org.json.JSONObject asset = assets.getJSONObject(i);
+                            if (asset.getString("name").endsWith(".apk")) {
+                                link = asset.getString("browser_download_url");
+                                break;
+                            }
+                        }
+                    }
+                } catch (java.io.IOException failed) {
+                    tag = null;
+                } catch (org.json.JSONException failed) {
+                    tag = null;
+                } finally {
+                    if (connection != null) connection.disconnect();
+                }
+                final String latest = tag;
+                final String download = link;
+                runOnUiThread(new Runnable() {
+                    @Override public void run() { showUpdate(button, latest, download); }
+                });
+            }
+        }).start();
+    }
+
+    private void showUpdate(Button button, String latest, final String download) {
+        if (isFinishing()) return;
+        button.setEnabled(true);
+        button.setText("Check for updates");
+        if (latest == null) {
+            toast("Could not check. Connect to the internet and try again.");
+        } else if (compareVersions(latest, appVersion()) <= 0) {
+            button.setText("Sentrix is up to date \u2713");
+        } else {
+            button.setText("Update available: " + latest);
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("Update available")
+                    .setMessage("Sentrix " + latest + " is available. You have " + appVersion() + ".")
+                    .setPositiveButton("Download", new android.content.DialogInterface.OnClickListener() {
+                        @Override public void onClick(android.content.DialogInterface dialog, int which) { open(download); }
+                    })
+                    .setNegativeButton("Later", null)
+                    .show();
+        }
+    }
+
+    static int compareVersions(String left, String right) {
+        String[] a = left.replaceFirst("^[vV]", "").split("[^0-9]+");
+        String[] b = right.replaceFirst("^[vV]", "").split("[^0-9]+");
+        for (int i = 0; i < Math.max(a.length, b.length); i++) {
+            int x = i < a.length && !a[i].isEmpty() && a[i].length() < 10 ? Integer.parseInt(a[i]) : 0;
+            int y = i < b.length && !b[i].isEmpty() && b[i].length() < 10 ? Integer.parseInt(b[i]) : 0;
+            if (x != y) return x < y ? -1 : 1;
+        }
+        return 0;
     }
 
     private int dp(int value) {
