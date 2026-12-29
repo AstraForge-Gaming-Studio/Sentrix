@@ -60,10 +60,20 @@ summary{cursor:pointer;font-weight:600}
 details p{color:var(--muted);margin-top:10px}
 .cta{text-align:center;border-block:1px solid var(--line);background:linear-gradient(180deg,#10182c,var(--bg))}
 .cta .sub{margin-inline:auto}
-.notes{background:var(--panel);border:1px solid var(--line);padding:20px 24px;max-height:360px;overflow:auto;color:var(--muted);overflow-wrap:anywhere}
+.release{padding:0}
+.release summary{position:relative;padding-right:48px!important;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:16px 20px;list-style:none}
+.release summary::-webkit-details-marker{display:none}
+.release summary::after{content:"+";position:absolute;right:20px;top:14px;font:700 20px Silkscreen,monospace;color:var(--muted)}
+.release[open] summary::after{content:"-"}
+.tag{font:700 17px Silkscreen,monospace;color:var(--blue)}
+.latest{background:var(--green);color:#0b1a05;font-size:12px;font-weight:800;padding:2px 8px}
+.meta{color:var(--muted);font-size:14px;font-weight:400}
+.notes{border-top:1px solid var(--line);padding:18px 20px;color:var(--muted);overflow-wrap:anywhere}
 .notes h3{color:var(--text);font-size:17px;margin:14px 0 6px}
 .notes h3:first-child{margin-top:0}
 .notes .item{padding-left:16px;text-indent:-12px}
+.notes p{margin-top:4px}
+.notes .dl{display:inline-block;margin-top:16px;color:var(--green);font-weight:800;text-decoration:underline}
 .note a{text-decoration:underline}
 footer{padding:36px 0 50px;color:var(--muted);font-size:14px;text-align:center}
 footer a{text-decoration:underline}
@@ -100,10 +110,10 @@ footer a{text-decoration:underline}
 </div>
 
 <section id="whatsnew" hidden><div class="wrap">
- <h2>What's new</h2>
- <p class="sub"><b id="rel-name"></b><span id="rel-meta"></span></p>
- <div class="notes" id="rel-notes"></div>
- <p class="note"><a data-gh="/releases" href="https://github.com/">See all releases</a></p>
+ <h2>Releases</h2>
+ <p class="sub">Tap a version to read its release notes.</p>
+ <div id="releases"></div>
+ <p class="note"><a data-gh="/releases" href="https://github.com/">See all releases on GitHub</a></p>
 </div></section>
 
 <section id="features"><div class="wrap">
@@ -113,7 +123,7 @@ footer a{text-decoration:underline}
   <div class="card" style="--c:var(--green)"><h3>Modern Minecraft</h3><p>Built for 1.17 up to the latest releases.</p></div>
   <div class="card" style="--c:var(--blue)"><h3>Shader translation</h3><p>Minecraft's desktop GLSL is converted to GLSL ES automatically.</p></div>
   <div class="card" style="--c:var(--gold)"><h3>Faster uploads</h3><p>Persistent buffer mapping on OpenGL ES 3.2 devices.</p></div>
-  <div class="card" style="--c:var(--red)"><h3>Launcher plugin</h3><p>For TurboCraft Launcher, Fold Craft Launcher and Zalith Launcher 2.</p></div>
+  <div class="card" style="--c:var(--red)"><h3>Launcher plugin</h3><p>For Fold Craft Launcher and Zalith Launcher 2.</p></div>
   <div class="card" style="--c:#b98bff"><h3>Four ABIs</h3><p>arm64-v8a, armeabi-v7a, x86 and x86_64.</p></div>
   <div class="card" style="--c:#8fa3c8"><h3>Open source</h3><p>Read it, build it, improve it. Licensed GPL-3.0.</p></div>
  </div>
@@ -174,40 +184,60 @@ var REPO = "";
   document.querySelectorAll("[data-gh]").forEach(function (a) {
     a.href = "https://github.com/" + REPO + a.getAttribute("data-gh");
   });
-  // Har baar page khulne par GitHub se sabse nayi release padhi jati hai.
-  fetch("https://api.github.com/repos/" + REPO + "/releases/latest")
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (d) { if (d && d.tag_name) show(d); })
+  // Har baar page khulne par GitHub se saari releases padhi jati hain.
+  fetch("https://api.github.com/repos/" + REPO + "/releases?per_page=100")
+    .then(function (r) { return r.ok ? r.json() : []; })
+    .then(function (list) {
+      list = list.filter(function (d) { return !d.draft && !d.prerelease; })
+                 .sort(function (a, b) { return new Date(b.published_at) - new Date(a.published_at); });
+      if (list.length) show(list);
+    })
     .catch(function () {});
 
-  function show(d) {
-    document.getElementById("ver").textContent = d.tag_name;
-    var apk = (d.assets || []).filter(function (x) { return /\.apk$/i.test(x.name); })[0];
-    if (apk) {
+  function apkOf(d) {
+    return (d.assets || []).filter(function (x) { return /\.apk$/i.test(x.name); })[0];
+  }
+
+  function add(parent, tag, cls, text) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text) el.textContent = text;
+    parent.appendChild(el);
+    return el;
+  }
+
+  function show(list) {
+    document.getElementById("ver").textContent = list[0].tag_name;
+    var newest = apkOf(list[0]);
+    if (newest) {
       document.querySelectorAll('[data-gh="/releases/latest"]').forEach(function (a) {
-        a.href = apk.browser_download_url;
+        a.href = newest.browser_download_url;
       });
     }
-    var meta = "  •  " + new Date(d.published_at).toLocaleDateString("en-GB", {day: "numeric", month: "short", year: "numeric"});
-    if (apk) meta += "  •  " + (apk.size / 1048576).toFixed(1) + " MB";
-    document.getElementById("rel-name").textContent = d.name || d.tag_name;
-    document.getElementById("rel-meta").textContent = meta;
-    notes(d.body || "");
+    var holder = document.getElementById("releases");
+    list.forEach(function (d, i) {
+      var apk = apkOf(d), box = add(holder, "details", "release"), head = add(box, "summary");
+      box.open = i === 0;
+      add(head, "span", "tag", "V" + d.tag_name.replace(/^v/i, ""));
+      if (i === 0) add(head, "span", "latest", "Latest");
+      var meta = new Date(d.published_at).toLocaleDateString("en-GB", {day: "numeric", month: "short", year: "numeric"});
+      if (apk) meta += "  •  " + (apk.size / 1048576).toFixed(1) + " MB";
+      add(head, "span", "meta", meta);
+      var body = add(box, "div", "notes");
+      notes(d.body || "No release notes.", body);
+      if (apk) add(body, "a", "dl", "Download " + apk.name).href = apk.browser_download_url;
+    });
     document.getElementById("whatsnew").hidden = false;
   }
 
   // Release notes ko sirf text ki tarah dikhate hain (HTML nahi chalta).
-  function notes(body) {
-    var box = document.getElementById("rel-notes");
+  function notes(body, box) {
     body.replace(/<!--[\s\S]*?-->|<[^>]+>|!\[[^\]]*\]\([^)]*\)/g, "").split(/\r?\n/).forEach(function (line) {
       var head = /^#{1,6}\s+/.test(line), item = /^\s*([-*]|\d+\.)\s+/.test(line);
       var text = line.replace(/^#{1,6}\s+|^\s*([-*]|\d+\.)\s+|^>\s?/, "")
                      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*|`/g, "").trim();
       if (!text || /^-{3,}$/.test(text)) return;
-      var el = document.createElement(head ? "h3" : "p");
-      if (item) { el.className = "item"; text = "• " + text; }
-      el.textContent = text;
-      box.appendChild(el);
+      add(box, head ? "h3" : "p", item ? "item" : "", (item ? "• " : "") + text);
     });
   }
 })();
